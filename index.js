@@ -224,9 +224,9 @@ function buildTranslationPrompt(source) {
     const history = getRecentTurns(settings.contextTurns);
 
     return TRANSLATION_PROMPT
-        .replace('{{SETTINGS}}', compiledSettings)
-        .replace('{{PREVIOUS_OUTPUT}}', history)
-        .replace('{{SOURCE}}', source);
+        .replace('{{SETTINGS}}', () => compiledSettings)
+        .replace('{{PREVIOUS_OUTPUT}}', () => history)
+        .replace('{{SOURCE}}', () => source);
 }
 
 function postProcessTranslation(text) {
@@ -268,6 +268,52 @@ function setTranslateButtonState(mode) {
 }
 
 const KOREAN_INPUT_RE = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uAC00-\uD7AF\uD7B0-\uD7FF]/;
+let chatRevision = 0;
+
+// External callers get the same profile, prompt and post-processing without
+// touching the main composer, its undo history, button or auto-send lock.
+async function translateText(source, { signal = null } = {}) {
+    if (typeof source !== 'string' || !source.trim()) throw new Error('번역할 문자열이 비어 있습니다.');
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const settings = getSettings();
+    if (!settings.profileId || !getProfile(settings.profileId)) {
+        throw new Error('번역 설정에서 Connection Profile을 선택해 주세요.');
+    }
+    const chat = getContext().chat, chatId = getCurrentChatId(), revision = chatRevision;
+    const controller = new AbortController();
+    let timer, abortListener;
+    try {
+        const cancelled = new Promise((resolve, reject) => {
+            abortListener = () => {
+                controller.abort();
+                reject(new DOMException('Aborted', 'AbortError'));
+            };
+            signal?.addEventListener('abort', abortListener, { once: true });
+            timer = setTimeout(() => {
+                controller.abort();
+                reject(new Error('번역 시간이 초과되었습니다. 다시 시도해 주세요.'));
+            }, 60000);
+        });
+        const raw = await Promise.race([
+            requestWithProfile(settings.profileId, buildTranslationPrompt(source), MAX_TRANSLATION_TOKENS, controller.signal),
+            cancelled,
+        ]);
+        if (signal?.aborted || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (chat !== getContext().chat || chatId !== getCurrentChatId() || revision !== chatRevision) {
+            throw new Error('대화가 바뀌어 번역 결과를 적용하지 않았습니다.');
+        }
+        const translated = postProcessTranslation(raw);
+        if (!translated.trim() || KOREAN_INPUT_RE.test(translated) || translated.trimStart().startsWith('/')) {
+            throw new Error('영문 번역 결과가 비어 있거나 안전하지 않습니다.');
+        }
+        return translated;
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', abortListener);
+    }
+}
+
+window.inputTranslator = Object.freeze({ version: 1, translate: translateText });
 
 async function translateSource(source, { autoSend = false } = {}) {
     if (runtime.currentAbortController) return null;
@@ -968,6 +1014,7 @@ function init() {
     getSettings();
     const context = getContext();
     context.eventSource?.on(context.eventTypes.CHAT_CHANGED, () => {
+        chatRevision += 1;
         runtime.inputRevision += 1;
         runtime.currentAbortController?.abort();
         closeActionPopover();
