@@ -45,6 +45,26 @@
     display: none;
 }
 
+#itr_expression_settings .itr-expression-default[hidden] {
+    display: none;
+}
+
+#itr_expression_settings .itr-expression-default {
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+#itr_expression_save {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    box-sizing: border-box;
+    align-self: stretch;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 #itr_wand_settings .extensionsMenuExtensionButton {
     display: flex;
     align-items: center;

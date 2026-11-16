@@ -737,7 +737,11 @@ function renderExpressionSettings(stack) {
     section.innerHTML = '<summary>표현 수정</summary><div class="itr-form-stack"></div>';
     const fields = section.querySelector('div');
     const controls = [];
-    for (const [key, label] of [['dialogue', '대사 표현'], ['thought', '생각 표현'], ['emphasis', '대문자·강조']]) {
+    for (const [key, label, hint, defaultRule] of [
+        ['dialogue', '대사 표현', '기본: "대사"', '- Put spoken dialogue in double quotation marks.'],
+        ['thought', '생각 표현', "기본: '속마음', 간접적인 생각은 일반 서술", '- Put direct internal thoughts in single quotation marks. Keep indirect thoughts, perceptions, and narration as ordinary prose.'],
+        ['emphasis', '대문자·강조', '기본: 외침·강한 분노에 ALL CAPS', '- Use ALL CAPS for genuine shouting or intense anger, including when repeated exclamation marks in SOURCE clearly signal that intensity.'],
+    ]) {
         const stored = settings.expressionRules?.[key];
         const field = document.createElement('div');
         field.className = 'itr-field';
@@ -745,12 +749,19 @@ function renderExpressionSettings(stack) {
             <select id="itr_expression_${key}" class="text_pole">
                 <option value="default">기본</option><option value="custom">직접 지정</option>
             </select>
+            <div class="itr-read-text itr-expression-default" lang="en"></div>
             <textarea class="text_pole itr-note-input" aria-label="${label} 영어 규칙" placeholder="영어 규칙을 입력하세요" lang="en"></textarea>`;
+        field.querySelector('label').textContent = `${label} (${hint})`;
         const select = field.querySelector('select');
         const input = field.querySelector('textarea');
+        const preview = field.querySelector('.itr-expression-default');
+        preview.textContent = defaultRule;
         select.value = stored?.mode === 'custom' ? 'custom' : 'default';
         input.value = typeof stored?.rule === 'string' ? stored.rule : '';
-        const sync = () => { input.hidden = select.value !== 'custom'; };
+        const sync = () => {
+            input.hidden = select.value !== 'custom';
+            preview.hidden = select.value === 'custom';
+        };
         select.addEventListener('change', sync);
         sync();
         fields.appendChild(field);
@@ -758,6 +769,7 @@ function renderExpressionSettings(stack) {
     }
     const save = document.createElement('button');
     save.type = 'button';
+    save.id = 'itr_expression_save';
     save.className = 'menu_button';
     save.textContent = '표현 수정 저장';
     save.addEventListener('click', () => {
