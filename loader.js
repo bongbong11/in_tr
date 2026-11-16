@@ -167,6 +167,23 @@ if (!ConnectionManagerRequestService.__inputTranslatorNuancePatch) {
                     );
             }
 
+            // Replace only built-in rule lines, never matching text in user data.
+            const expressionRules = SillyTavern.getContext().extensionSettings?.inputTranslator?.expressionRules;
+            const ruleKeys = new Map([
+                ['- Put spoken dialogue in double quotation marks.', 'dialogue'],
+                ['- Put direct internal thoughts in single quotation marks. Keep indirect thoughts, perceptions, and narration as ordinary prose.', 'thought'],
+                [enhancedBlock.split('\n').at(-1), 'emphasis'],
+            ]);
+            const settingsStart = patchedPrompt.indexOf('\n<SETTINGS>');
+            if (settingsStart >= 0 && expressionRules) {
+                patchedPrompt = patchedPrompt.slice(0, settingsStart).split('\n').map(line => {
+                    if (!ruleKeys.has(line)) return line;
+                    const entry = expressionRules[ruleKeys.get(line)];
+                    return entry?.mode === 'custom' && typeof entry.rule === 'string' && entry.rule.trim()
+                        ? entry.rule.trim() : line;
+                }).join('\n') + patchedPrompt.slice(settingsStart);
+            }
+
             patchedPrompt = patchedPrompt
                 .replace(/\n*<SETTINGS>\s*<\/SETTINGS>\n*/g, '\n')
                 .replace(/\n*<PREVIOUS_OUTPUT>\s*<\/PREVIOUS_OUTPUT>\n*/g, '\n')

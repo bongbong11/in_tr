@@ -36,6 +36,15 @@
     cursor: pointer;
 }
 
+#itr_expression_settings > summary {
+    cursor: pointer;
+    margin-bottom: 12px;
+}
+
+#itr_expression_settings textarea[hidden] {
+    display: none;
+}
+
 #itr_wand_settings .extensionsMenuExtensionButton {
     display: flex;
     align-items: center;

@@ -727,6 +727,62 @@ function renderConnectionTab() {
         settings.contextTurns = Number(turns.value);
         saveSettings();
     });
+    renderExpressionSettings(body.querySelector('.itr-form-stack'));
+}
+
+function renderExpressionSettings(stack) {
+    const settings = getSettings();
+    const section = document.createElement('details');
+    section.id = 'itr_expression_settings';
+    section.innerHTML = '<summary>표현 수정</summary><div class="itr-form-stack"></div>';
+    const fields = section.querySelector('div');
+    const controls = [];
+    for (const [key, label] of [['dialogue', '대사 표현'], ['thought', '생각 표현'], ['emphasis', '대문자·강조']]) {
+        const stored = settings.expressionRules?.[key];
+        const field = document.createElement('div');
+        field.className = 'itr-field';
+        field.innerHTML = `<label for="itr_expression_${key}">${label}</label>
+            <select id="itr_expression_${key}" class="text_pole">
+                <option value="default">기본</option><option value="custom">직접 지정</option>
+            </select>
+            <textarea class="text_pole itr-note-input" aria-label="${label} 영어 규칙" placeholder="영어 규칙을 입력하세요" lang="en"></textarea>`;
+        const select = field.querySelector('select');
+        const input = field.querySelector('textarea');
+        select.value = stored?.mode === 'custom' ? 'custom' : 'default';
+        input.value = typeof stored?.rule === 'string' ? stored.rule : '';
+        const sync = () => { input.hidden = select.value !== 'custom'; };
+        select.addEventListener('change', sync);
+        sync();
+        fields.appendChild(field);
+        controls.push({ key, select, input });
+    }
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'menu_button';
+    save.textContent = '표현 수정 저장';
+    save.addEventListener('click', () => {
+        for (const { select, input } of controls) {
+            if (select.value === 'custom' && !input.value.trim()) {
+                toast('warning', '직접 지정할 영어 규칙을 입력해 주세요.');
+                input.focus();
+                return;
+            }
+        }
+        const previous = settings.expressionRules;
+        settings.expressionRules = Object.fromEntries(controls.map(({ key, select, input }) =>
+            [key, { mode: select.value, rule: input.value.trim() }]));
+        try {
+            saveSettings();
+        } catch {
+            if (previous === undefined) delete settings.expressionRules;
+            else settings.expressionRules = previous;
+            toast('error', '표현 수정 저장에 실패했습니다. 다시 시도해 주세요.');
+            return;
+        }
+        toast('success', '표현 수정을 저장했습니다.');
+    });
+    fields.appendChild(save);
+    stack.appendChild(section);
 }
 
 function renderPresetList() {
