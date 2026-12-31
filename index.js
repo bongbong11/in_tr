@@ -400,6 +400,8 @@ async function translateAndSend() {
 
 function interceptSend(event) {
     const input = getInputElement();
+    // OOC Chat 단일 입력창 모드가 켜져 있으면 OOC Chat이 전송과 번역을 직접 처리하도록 양보
+    if (input?.classList?.contains('ooc-chat-inline-active')) return;
     const isKey = event.type === 'keydown';
     if (isKey) {
         if (event.target !== input || event.key !== 'Enter' || event.shiftKey || event.altKey || event.metaKey) return;
