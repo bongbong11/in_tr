@@ -20,8 +20,9 @@
     line-height: 1;
 }
 
-#itr_translate_button.itr-hidden {
-    display: none;
+#itr_translate_button.itr-hidden,
+#itr_translate_button[hidden] {
+    display: none !important;
 }
 
 #itr_translate_button.itr-busy {
@@ -54,7 +55,8 @@
     opacity: 0.75;
 }
 
-#itr_expression_save {
+#itr_expression_save,
+#itr_open_translation_settings {
     display: block;
     width: 100%;
     min-width: 0;

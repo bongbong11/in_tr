@@ -256,7 +256,9 @@ function setTranslateButtonState(mode) {
     button.classList.toggle('itr-busy', mode === 'busy');
     button.classList.toggle('itr-complete', mode === 'complete');
     // Always leave cancellation accessible, even when the globe is hidden.
-    button.classList.toggle('itr-hidden', !getSettings().showTranslateButton && mode !== 'busy');
+    const hidden = !getSettings().showTranslateButton && mode !== 'busy';
+    button.classList.toggle('itr-hidden', hidden);
+    button.hidden = hidden;
 
     if (mode === 'busy') {
         button.textContent = '■';
@@ -430,7 +432,11 @@ function updateSendControls() {
         checkbox.checked = settings[checkbox.dataset.itrSetting];
     }
     const button = document.querySelector('#itr_translate_button');
-    button?.classList.toggle('itr-hidden', !settings.showTranslateButton && !runtime.currentAbortController);
+    if (button) {
+        const hidden = !settings.showTranslateButton && !runtime.currentAbortController;
+        button.classList.toggle('itr-hidden', hidden);
+        button.hidden = hidden;
+    }
 }
 
 function bindSendControls(container) {
